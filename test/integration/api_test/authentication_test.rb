@@ -161,4 +161,22 @@ class Redmine::ApiTest::AuthenticationTest < Redmine::ApiTest::Base
     assert_response :success
     assert_select 'h2', :text => "#{user.initials} #{user.name}"
   end
+
+  def test_api_should_deny_expired_api_key
+    with_settings :rest_api_key_max_lifetime => 7 do
+      user = User.generate!
+      token = Token.create!(:user => user, :action => 'api', :created_on => 8.days.ago)
+      get '/users/current.xml', :headers => {'X-Redmine-API-Key' => token.value}
+      assert_response :unauthorized
+    end
+  end
+
+  def test_api_should_accept_api_key_within_max_lifetime
+    with_settings :rest_api_key_max_lifetime => 7 do
+      user = User.generate!
+      token = Token.create!(:user => user, :action => 'api', :created_on => 6.days.ago)
+      get '/users/current.xml', :headers => {'X-Redmine-API-Key' => token.value}
+      assert_response :ok
+    end
+  end
 end

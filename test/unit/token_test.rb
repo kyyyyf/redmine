@@ -137,4 +137,23 @@ class TokenTest < ActiveSupport::TestCase
     token = Token.create!(:user_id => 999, :action => 'api', :created_on => 2.days.ago)
     assert_nil Token.find_token('api', token.value, 1)
   end
+
+  def test_find_by_api_key_should_return_nil_when_older_than_max_lifetime
+    with_settings :rest_api_key_max_lifetime => 7 do
+      token = Token.create!(:user_id => 1, :action => 'api', :created_on => 8.days.ago)
+      assert_nil User.find_by_api_key(token.value)
+    end
+  end
+
+  def test_find_by_api_key_should_return_user_within_max_lifetime
+    with_settings :rest_api_key_max_lifetime => 7 do
+      token = Token.create!(:user_id => 1, :action => 'api', :created_on => 6.days.ago)
+      assert_equal User.find(1), User.find_by_api_key(token.value)
+    end
+    # 0 = never expires
+    with_settings :rest_api_key_max_lifetime => 0 do
+      token = Token.create!(:user_id => 1, :action => 'api', :created_on => 3650.days.ago)
+      assert_equal User.find(1), User.find_by_api_key(token.value)
+    end
+  end
 end

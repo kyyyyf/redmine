@@ -551,7 +551,9 @@ class User < Principal
   end
 
   def self.find_by_api_key(key)
-    Token.find_active_user('api', key)
+    max_lifetime = Setting.rest_api_key_max_lifetime.to_i
+    validity_days = max_lifetime > 0 ? max_lifetime : nil
+    Token.find_active_user('api', key, validity_days)
   end
 
   # Makes find_by_mail case-insensitive
